@@ -1,0 +1,283 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function isVerified() {
+      return request.auth != null && request.auth.token.email_verified == true;
+    }
+
+    function isChildParent(childId) {
+      return isVerified()
+        && exists(/databases/$(database)/documents/children/$(childId))
+        && get(/databases/$(database)/documents/children/$(childId)).data.parentId == request.auth.uid;
+    }
+
+    match /users/{userId} {
+      function isValidUserProfile(d) {
+        return d.keys().hasAll(['uid', 'displayName', 'createdAt', 'updatedAt'])
+          && d.keys().hasOnly(['uid', 'displayName', 'createdAt', 'updatedAt'])
+          && d.uid == request.auth.uid
+          && d.displayName is string && d.displayName.size() >= 1 && d.displayName.size() <= 100
+          && d.createdAt is timestamp && d.updatedAt is timestamp;
+      }
+
+      allow get: if isVerified() && request.auth.uid == userId;
+      allow create: if userId.size() <= 128 && userId.matches('^[a-zA-Z0-9_\\-]+$')
+        && isVerified() && request.auth.uid == userId
+        && isValidUserProfile(request.resource.data)
+        && request.resource.data.createdAt == request.time
+        && request.resource.data.updatedAt == request.time;
+      allow update: if isVerified() && request.auth.uid == userId
+        && isValidUserProfile(request.resource.data)
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['displayName', 'updatedAt'])
+        && request.resource.data.uid == resource.data.uid
+        && request.resource.data.createdAt == resource.data.createdAt
+        && request.resource.data.updatedAt == request.time;
+      allow delete: if false;
+    }
+
+    match /users/{userId}/private/{docId} {
+      function isValidPrivate(d) {
+        return d.keys().hasAll(['uid', 'email', 'createdAt', 'updatedAt'])
+          && d.keys().hasOnly(['uid', 'email', 'createdAt', 'updatedAt'])
+          && d.uid == request.auth.uid
+          && d.email is string && d.email.size() >= 3 && d.email.size() <= 200
+          && d.createdAt is timestamp && d.updatedAt is timestamp;
+      }
+
+      allow get: if docId == 'info' && isVerified() && request.auth.uid == userId;
+      allow create: if docId == 'info' && isVerified() && request.auth.uid == userId
+        && isValidPrivate(request.resource.data)
+        && request.resource.data.createdAt == request.time
+        && request.resource.data.updatedAt == request.time;
+      allow update: if docId == 'info' && isVerified() && request.auth.uid == userId
+        && isValidPrivate(request.resource.data)
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['email', 'updatedAt'])
+        && request.resource.data.uid == resource.data.uid
+        && request.resource.data.createdAt == resource.data.createdAt
+        && request.resource.data.updatedAt == request.time;
+      allow delete: if false;
+    }
+
+    match /children/{childId} {
+      function isValidChild(d) {
+        return d.keys().hasAll([
+            'parentId', 'name', 'age', 'os', 'whatsapp_limit', 'social_limit',
+            'quiet_start', 'quiet_end', 'school_start', 'school_end',
+            'night_alerts', 'school_alerts', 'unknown_alerts', 'limit_alerts',
+            'devicesCount', 'lastSeen', 'createdAt', 'updatedAt'
+          ])
+          && d.keys().hasOnly([
+            'parentId', 'name', 'age', 'os', 'whatsapp_limit', 'social_limit',
+            'quiet_start', 'quiet_end', 'school_start', 'school_end',
+            'night_alerts', 'school_alerts', 'unknown_alerts', 'limit_alerts',
+            'devicesCount', 'lastSeen', 'createdAt', 'updatedAt'
+          ])
+          && d.parentId == request.auth.uid
+          && d.name is string && d.name.size() >= 1 && d.name.size() <= 60
+          && d.age is int && d.age >= 3 && d.age <= 17
+          && d.os in ['android', 'ios']
+          && d.whatsapp_limit is int && d.whatsapp_limit >= 10 && d.whatsapp_limit <= 1440
+          && d.social_limit is int && d.social_limit >= 10 && d.social_limit <= 1440
+          && d.quiet_start is string && d.quiet_start.size() == 5
+          && d.quiet_end is string && d.quiet_end.size() == 5
+          && d.school_start is string && d.school_start.size() == 5
+          && d.school_end is string && d.school_end.size() == 5
+          && d.night_alerts in [0, 1] && d.school_alerts in [0, 1]
+          && d.unknown_alerts in [0, 1] && d.limit_alerts in [0, 1]
+          && d.devicesCount is int && d.devicesCount >= 0 && d.devicesCount <= 100
+          && d.lastSeen is number && d.lastSeen >= 0
+          && d.createdAt is timestamp && d.updatedAt is timestamp;
+      }
+
+      allow get: if isVerified() && resource.data.parentId == request.auth.uid;
+      allow list: if isVerified() && resource.data.parentId == request.auth.uid;
+      allow create: if childId.size() <= 128 && childId.matches('^[a-zA-Z0-9_\\-]+$')
+        && isVerified()
+        && isValidChild(request.resource.data)
+        && request.resource.data.createdAt == request.time
+        && request.resource.data.updatedAt == request.time;
+      allow update: if isVerified()
+        && resource.data.parentId == request.auth.uid
+        && isValidChild(request.resource.data)
+        && request.resource.data.parentId == resource.data.parentId
+        && request.resource.data.createdAt == resource.data.createdAt
+        && request.resource.data.updatedAt == request.time
+        && (
+          request.resource.data.diff(resource.data).affectedKeys().hasOnly([
+            'whatsapp_limit', 'social_limit', 'quiet_start', 'quiet_end',
+            'school_start', 'school_end', 'night_alerts', 'school_alerts',
+            'unknown_alerts', 'limit_alerts', 'updatedAt'
+          ])
+          || request.resource.data.diff(resource.data).affectedKeys().hasOnly(['devicesCount', 'lastSeen', 'updatedAt'])
+        );
+      allow delete: if isVerified() && resource.data.parentId == request.auth.uid;
+    }
+
+    match /children/{childId}/contacts/{contactId} {
+      function isValidContact(d) {
+        return d.keys().hasAll(['parentId', 'kind', 'name', 'number', 'createdAt'])
+          && d.keys().hasOnly(['parentId', 'kind', 'name', 'number', 'createdAt'])
+          && d.parentId == request.auth.uid
+          && d.kind in ['trusted', 'blocked', 'emergency']
+          && d.name is string && d.name.size() >= 1 && d.name.size() <= 60
+          && d.number is string && d.number.size() <= 20
+          && d.createdAt is timestamp;
+      }
+
+      allow get, list: if isVerified() && resource.data.parentId == request.auth.uid;
+      allow create: if contactId.size() <= 128 && contactId.matches('^[a-zA-Z0-9_\\-]+$')
+        && isVerified()
+        && isValidContact(request.resource.data)
+        && request.resource.data.createdAt == request.time
+        && isChildParent(childId);
+      allow update: if false;
+      allow delete: if isVerified() && resource.data.parentId == request.auth.uid;
+    }
+
+    match /children/{childId}/usage/{usageId} {
+      function isValidUsage(d) {
+        return d.keys().hasAll(['parentId', 'day', 'app', 'minutes', 'opens', 'updatedAt'])
+          && d.keys().hasOnly(['parentId', 'day', 'app', 'minutes', 'opens', 'updatedAt'])
+          && d.parentId == request.auth.uid
+          && d.day is string && d.day.size() == 10
+          && d.app is string && d.app.size() >= 1 && d.app.size() <= 32
+          && d.minutes is int && d.minutes >= 0 && d.minutes <= 1440
+          && d.opens is int && d.opens >= 0 && d.opens <= 100000
+          && d.updatedAt is timestamp;
+      }
+
+      allow get, list: if isVerified() && resource.data.parentId == request.auth.uid;
+      allow create: if usageId.size() <= 128 && usageId.matches('^[a-zA-Z0-9_\\-]+$')
+        && isVerified()
+        && isValidUsage(request.resource.data)
+        && request.resource.data.updatedAt == request.time
+        && isChildParent(childId);
+      allow update: if isVerified()
+        && resource.data.parentId == request.auth.uid
+        && isValidUsage(request.resource.data)
+        && request.resource.data.parentId == resource.data.parentId
+        && request.resource.data.updatedAt == request.time
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['minutes', 'opens', 'updatedAt']);
+      allow delete: if isVerified() && resource.data.parentId == request.auth.uid;
+    }
+
+    match /children/{childId}/hourly/{hourlyId} {
+      function isValidHourly(d) {
+        return d.keys().hasAll(['parentId', 'day', 'hour', 'minutes', 'updatedAt'])
+          && d.keys().hasOnly(['parentId', 'day', 'hour', 'minutes', 'updatedAt'])
+          && d.parentId == request.auth.uid
+          && d.day is string && d.day.size() == 10
+          && d.hour is int && d.hour >= 0 && d.hour <= 23
+          && d.minutes is int && d.minutes >= 0 && d.minutes <= 60
+          && d.updatedAt is timestamp;
+      }
+
+      allow get, list: if isVerified() && resource.data.parentId == request.auth.uid;
+      allow create: if hourlyId.size() <= 128 && hourlyId.matches('^[a-zA-Z0-9_\\-]+$')
+        && isVerified()
+        && isValidHourly(request.resource.data)
+        && request.resource.data.updatedAt == request.time
+        && isChildParent(childId);
+      allow update: if isVerified()
+        && resource.data.parentId == request.auth.uid
+        && isValidHourly(request.resource.data)
+        && request.resource.data.parentId == resource.data.parentId
+        && request.resource.data.updatedAt == request.time
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['minutes', 'updatedAt']);
+      allow delete: if isVerified() && resource.data.parentId == request.auth.uid;
+    }
+
+    match /children/{childId}/events/{eventId} {
+      function isValidEvent(d) {
+        return d.keys().hasAll(['parentId', 'kind', 'direction', 'number', 'at', 'duration', 'createdAt'])
+          && d.keys().hasOnly(['parentId', 'kind', 'direction', 'number', 'at', 'duration', 'createdAt'])
+          && d.parentId == request.auth.uid
+          && d.kind in ['sms', 'call']
+          && d.direction in ['in', 'out', 'missed']
+          && d.number is string && d.number.size() >= 1 && d.number.size() <= 20
+          && d.at is string && d.at.size() == 16
+          && d.duration is int && d.duration >= 0 && d.duration <= 86400
+          && d.createdAt is timestamp;
+      }
+
+      allow get, list: if isVerified() && resource.data.parentId == request.auth.uid;
+      allow create: if eventId.size() <= 128 && eventId.matches('^[a-zA-Z0-9_\\-]+$')
+        && isVerified()
+        && isValidEvent(request.resource.data)
+        && request.resource.data.createdAt == request.time
+        && isChildParent(childId);
+      allow update: if false;
+      allow delete: if isVerified() && resource.data.parentId == request.auth.uid;
+    }
+
+    match /children/{childId}/reports/{reportId} {
+      function isValidReport(d) {
+        return d.keys().hasAll(['parentId', 'created', 'platform', 'kind', 'text', 'imageId', 'createdAt'])
+          && d.keys().hasOnly(['parentId', 'created', 'platform', 'kind', 'text', 'imageId', 'createdAt'])
+          && d.parentId == request.auth.uid
+          && d.created is string && d.created.size() == 16
+          && d.platform is string && d.platform.size() >= 1 && d.platform.size() <= 32
+          && d.kind in ['message', 'age-inappropriate']
+          && d.text is string && d.text.size() <= 5000
+          && d.imageId is string && d.imageId.size() <= 64
+          && d.createdAt is timestamp;
+      }
+
+      allow get, list: if isVerified() && resource.data.parentId == request.auth.uid;
+      allow create: if reportId.size() <= 128 && reportId.matches('^[a-zA-Z0-9_\\-]+$')
+        && isVerified()
+        && isValidReport(request.resource.data)
+        && request.resource.data.createdAt == request.time
+        && isChildParent(childId);
+      allow update: if false;
+      allow delete: if isVerified() && resource.data.parentId == request.auth.uid;
+    }
+
+    match /children/{childId}/alerts/{alertId} {
+      function isValidAlert(d) {
+        return d.keys().hasAll([
+            'parentId', 'created', 'level', 'category', 'platform',
+            'title', 'why', 'source', 'reportId', 'dedupe', 'reviewed', 'createdAt', 'updatedAt'
+          ])
+          && d.keys().hasOnly([
+            'parentId', 'created', 'level', 'category', 'platform',
+            'title', 'why', 'source', 'reportId', 'dedupe', 'reviewed', 'createdAt', 'updatedAt'
+          ])
+          && d.parentId == request.auth.uid
+          && d.created is string && d.created.size() == 16
+          && d.level in ['LOW', 'MEDIUM', 'HIGH']
+          && d.category is string && d.category.size() >= 1 && d.category.size() <= 80
+          && d.platform is string && d.platform.size() >= 1 && d.platform.size() <= 32
+          && d.title is string && d.title.size() >= 1 && d.title.size() <= 160
+          && d.why is string && d.why.size() >= 1 && d.why.size() <= 600
+          && d.source is string && d.source.size() >= 1 && d.source.size() <= 40
+          && d.reportId is string && d.reportId.size() <= 128
+          && d.dedupe is string && d.dedupe.size() >= 1 && d.dedupe.size() <= 128
+          && d.reviewed in [0, 1]
+          && d.createdAt is timestamp && d.updatedAt is timestamp;
+      }
+
+      allow get, list: if isVerified() && resource.data.parentId == request.auth.uid;
+      allow create: if alertId.size() <= 128 && alertId.matches('^[a-zA-Z0-9_\\-]+$')
+        && isVerified()
+        && isValidAlert(request.resource.data)
+        && request.resource.data.createdAt == request.time
+        && request.resource.data.updatedAt == request.time
+        && isChildParent(childId);
+      allow update: if isVerified()
+        && resource.data.parentId == request.auth.uid
+        && isValidAlert(request.resource.data)
+        && request.resource.data.parentId == resource.data.parentId
+        && request.resource.data.createdAt == resource.data.createdAt
+        && request.resource.data.updatedAt == request.time
+        && resource.data.reviewed == 0
+        && request.resource.data.reviewed == 1
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['reviewed', 'updatedAt']);
+      allow delete: if isVerified() && resource.data.parentId == request.auth.uid;
+    }
+  }
+}

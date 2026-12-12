@@ -1,0 +1,460 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Public parent account identifier document.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "displayName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 100
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["uid", "displayName", "createdAt", "updatedAt"]
+    },
+    "UserPrivateInfo": {
+      "title": "UserPrivateInfo",
+      "description": "Isolated PII for parent user.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "email": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 200
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["uid", "email", "createdAt", "updatedAt"]
+    },
+    "Child": {
+      "title": "Child",
+      "description": "Child profile and safety preferences managed by a parent.",
+      "type": "object",
+      "properties": {
+        "parentId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "name": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 60
+        },
+        "age": {
+          "type": "integer"
+        },
+        "os": {
+          "type": "string",
+          "enum": ["android", "ios"],
+          "maxLength": 10
+        },
+        "whatsapp_limit": {
+          "type": "integer"
+        },
+        "social_limit": {
+          "type": "integer"
+        },
+        "quiet_start": {
+          "type": "string",
+          "minLength": 5,
+          "maxLength": 5,
+          "pattern": "^[0-2][0-9]:[0-5][0-9]$"
+        },
+        "quiet_end": {
+          "type": "string",
+          "minLength": 5,
+          "maxLength": 5,
+          "pattern": "^[0-2][0-9]:[0-5][0-9]$"
+        },
+        "school_start": {
+          "type": "string",
+          "minLength": 5,
+          "maxLength": 5,
+          "pattern": "^[0-2][0-9]:[0-5][0-9]$"
+        },
+        "school_end": {
+          "type": "string",
+          "minLength": 5,
+          "maxLength": 5,
+          "pattern": "^[0-2][0-9]:[0-5][0-9]$"
+        },
+        "night_alerts": {
+          "type": "integer"
+        },
+        "school_alerts": {
+          "type": "integer"
+        },
+        "unknown_alerts": {
+          "type": "integer"
+        },
+        "limit_alerts": {
+          "type": "integer"
+        },
+        "devicesCount": {
+          "type": "integer"
+        },
+        "lastSeen": {
+          "type": "number"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "parentId",
+        "name",
+        "age",
+        "os",
+        "whatsapp_limit",
+        "social_limit",
+        "quiet_start",
+        "quiet_end",
+        "school_start",
+        "school_end",
+        "night_alerts",
+        "school_alerts",
+        "unknown_alerts",
+        "limit_alerts",
+        "devicesCount",
+        "lastSeen",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "Contact": {
+      "title": "Contact",
+      "description": "Trusted, blocked, or emergency contact for a child.",
+      "type": "object",
+      "properties": {
+        "parentId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "kind": {
+          "type": "string",
+          "enum": ["trusted", "blocked", "emergency"],
+          "maxLength": 16
+        },
+        "name": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 60
+        },
+        "number": {
+          "type": "string",
+          "maxLength": 20
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["parentId", "kind", "name", "number", "createdAt"]
+    },
+    "UsageDay": {
+      "title": "UsageDay",
+      "description": "Daily app usage minutes and opens for an Android child.",
+      "type": "object",
+      "properties": {
+        "parentId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "day": {
+          "type": "string",
+          "minLength": 10,
+          "maxLength": 10,
+          "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+        },
+        "app": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 32
+        },
+        "minutes": {
+          "type": "integer"
+        },
+        "opens": {
+          "type": "integer"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["parentId", "day", "app", "minutes", "opens", "updatedAt"]
+    },
+    "HourlyUsage": {
+      "title": "HourlyUsage",
+      "description": "Hourly screen-time bucket for quiet/school schedule checks.",
+      "type": "object",
+      "properties": {
+        "parentId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "day": {
+          "type": "string",
+          "minLength": 10,
+          "maxLength": 10,
+          "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+        },
+        "hour": {
+          "type": "integer"
+        },
+        "minutes": {
+          "type": "integer"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["parentId", "day", "hour", "minutes", "updatedAt"]
+    },
+    "CommunicationEvent": {
+      "title": "CommunicationEvent",
+      "description": "Call or SMS metadata-only event for an Android child.",
+      "type": "object",
+      "properties": {
+        "parentId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "kind": {
+          "type": "string",
+          "enum": ["sms", "call"],
+          "maxLength": 8
+        },
+        "direction": {
+          "type": "string",
+          "enum": ["in", "out", "missed"],
+          "maxLength": 8
+        },
+        "number": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 20
+        },
+        "at": {
+          "type": "string",
+          "minLength": 16,
+          "maxLength": 16
+        },
+        "duration": {
+          "type": "integer"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["parentId", "kind", "direction", "number", "at", "duration", "createdAt"]
+    },
+    "ChildReport": {
+      "title": "ChildReport",
+      "description": "Voluntary safety report submitted by a child.",
+      "type": "object",
+      "properties": {
+        "parentId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "created": {
+          "type": "string",
+          "minLength": 16,
+          "maxLength": 16
+        },
+        "platform": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 32
+        },
+        "kind": {
+          "type": "string",
+          "enum": ["message", "age-inappropriate"],
+          "maxLength": 24
+        },
+        "text": {
+          "type": "string",
+          "maxLength": 5000
+        },
+        "imageId": {
+          "type": "string",
+          "maxLength": 64
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["parentId", "created", "platform", "kind", "text", "imageId", "createdAt"]
+    },
+    "SafetyAlert": {
+      "title": "SafetyAlert",
+      "description": "Safety indicator alert generated from rules, optional AI, or device metadata.",
+      "type": "object",
+      "properties": {
+        "parentId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "created": {
+          "type": "string",
+          "minLength": 16,
+          "maxLength": 16
+        },
+        "level": {
+          "type": "string",
+          "enum": ["LOW", "MEDIUM", "HIGH"],
+          "maxLength": 8
+        },
+        "category": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "platform": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 32
+        },
+        "title": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 160
+        },
+        "why": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 600
+        },
+        "source": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 40
+        },
+        "reportId": {
+          "type": "string",
+          "maxLength": 128
+        },
+        "dedupe": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128
+        },
+        "reviewed": {
+          "type": "integer"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "parentId",
+        "created",
+        "level",
+        "category",
+        "platform",
+        "title",
+        "why",
+        "source",
+        "reportId",
+        "dedupe",
+        "reviewed",
+        "createdAt",
+        "updatedAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "Parent user profile document."
+    },
+    "/users/{userId}/private/{docId}": {
+      "schema": { "$ref": "#/entities/UserPrivateInfo" },
+      "description": "Parent private PII (email) isolated from public profile."
+    },
+    "/children/{childId}": {
+      "schema": { "$ref": "#/entities/Child" },
+      "description": "Child profiles owned by a parent."
+    },
+    "/children/{childId}/contacts/{contactId}": {
+      "schema": { "$ref": "#/entities/Contact" },
+      "description": "Trusted, blocked, and emergency contacts for a child."
+    },
+    "/children/{childId}/usage/{usageId}": {
+      "schema": { "$ref": "#/entities/UsageDay" },
+      "description": "Daily app usage metrics for a child."
+    },
+    "/children/{childId}/hourly/{hourlyId}": {
+      "schema": { "$ref": "#/entities/HourlyUsage" },
+      "description": "Hourly usage breakdown for schedule alerts."
+    },
+    "/children/{childId}/events/{eventId}": {
+      "schema": { "$ref": "#/entities/CommunicationEvent" },
+      "description": "Metadata-only call and SMS event records."
+    },
+    "/children/{childId}/reports/{reportId}": {
+      "schema": { "$ref": "#/entities/ChildReport" },
+      "description": "Child-submitted safety reports."
+    },
+    "/children/{childId}/alerts/{alertId}": {
+      "schema": { "$ref": "#/entities/SafetyAlert" },
+      "description": "Safety alerts for a child."
+    }
+  }
+}
